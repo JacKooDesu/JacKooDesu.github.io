@@ -14,9 +14,16 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           # If your repository depends on submodule, please see: https://github.com/actions/checkout
           submodules: recursive
+          fetch-depth: 0
+          filter: blob:none
       - name: Restore file last modified time
         run: |
-          find source/_posts -name '*.md' | while read file; do touch -d "$(git log -1 --format="%at" -- $file | xargs -I {} date -d @{} +%Y-%m-%dT%H:%M:%S)" "$file"; done
+          git ls-files -z source/_posts/ | while IFS= read -r -d '' file; do
+            timestamp=$(git log -1 --format="%at" -- "$file")
+            if [ -n "$timestamp" ]; then
+              touch -d "@$timestamp" "$file"
+            fi
+          done
       - name: Use Node.js 22.13.0
         uses: actions/setup-node@v4
         with:
